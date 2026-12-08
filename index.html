@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FireX Battle — Arena Brawler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060a14;
+      color: #f8fafc;
+      font-family: 'Rubik', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .arena-bg {
+      background:
+        linear-gradient(180deg, rgba(6, 10, 20, 0.56) 0%, rgba(6, 10, 20, 0.38) 50%, rgba(6, 10, 20, 0.72) 100%),
+        url("./lobby-bg.jpg") center center / cover no-repeat,
+        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.24), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(6, 182, 212, 0.22), transparent 45%),
+        linear-gradient(135deg, #060a14 0%, #0d162c 55%, #060a14 100%);
+    }
+
+    .battle-btn {
+      background: linear-gradient(180deg, #27f26d 0%, #14c952 55%, #0a963a 100%);
+      box-shadow:
+        0 5px 0 #065c23,
+        0 10px 24px rgba(20, 201, 82, 0.42),
+        inset 0 2px 2px rgba(255, 255, 255, 0.45);
+      transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.08s ease;
+    }
+
+    .battle-btn:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 2px 0 #065c23,
+        0 5px 12px rgba(20, 201, 82, 0.3),
+        inset 0 2px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .joy-pad {
+      touch-action: none;
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .lobby-pad {
+        padding: 0.4rem 0.7rem !important;
+        gap: 0.35rem !important;
+      }
+      .center-avatar-ring {
+        width: 74px !important;
+        height: 74px !important;
+      }
+      .center-avatar-inner {
+        width: 58px !important;
+        height: 58px !important;
+        font-size: 1.9rem !important;
+      }
+      .battle-btn {
+        padding: 0.55rem 1.4rem !important;
+        font-size: 1.15rem !important;
+      }
+    }
+  </style>
+</head>
+<body class="arena-bg">
+  <div id="toastMsg" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-2 transition-all duration-200 px-4 py-1.5 rounded-full bg-slate-900/95 border border-cyan-400/45 text-cyan-200 text-xs sm:text-sm font-extrabold shadow-xl">
+    עדכון
+  </div>
+
+  <!-- מסך הלובי -->
+  <div id="lobbyScreen" class="lobby-pad relative z-20 w-full h-full flex flex-col justify-between p-3 sm:p-5 gap-2.5 overflow-y-auto">
+    <header class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 bg-slate-900/80 border border-white/10 rounded-2xl px-3 py-1.5 backdrop-blur-md">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-400 flex items-center justify-center font-black text-slate-950 text-sm">
+          FX
+        </div>
+        <div class="leading-tight">
+          <div class="text-[10px] font-black text-amber-300 tracking-wider">CHAMPION</div>
+          <div class="text-sm font-black text-white" dir="ltr">FIREX_KING</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="fullscreenBtn" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-700 hover:from-violet-500 hover:to-indigo-600 border border-violet-300/35 text-white text-xs sm:text-sm font-black shadow cursor-pointer">
+          ⛶ FULLSCREEN
+        </button>
+        <button id="musicToggleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-fuchsia-400/35 text-fuchsia-200 text-xs sm:text-sm font-black shadow cursor-pointer">
+          <span id="musicLabel">🎵 ARCADE GROOVE</span>
+        </button>
+        <button id="ultraSpeedBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-950/85 hover:bg-cyan-900 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-black shadow cursor-pointer">
+          <span id="ultraSpeedLabel">⚡ מהירות גבוהה מאוד: כבוי</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-extrabold">
+        <div class="bg-slate-900/85 border border-amber-400/30 text-amber-300 px-2.5 py-1.5 rounded-xl" dir="ltr">
+          🏆 <span id="hudTrophies">1,450</span>
+        </div>
+        <div class="bg-slate-900/85 border border-yellow-400/30 text-yellow-300 px-2.5 py-1.5 rounded-xl" dir="ltr">
+          🪙 <span id="hudCoins">900</span>
+        </div>
+        <div class="bg-slate-900/85 border border-fuchsia-400/30 text-fuchsia-300 px-2.5 py-1.5 rounded-xl" dir="ltr">
+          💎 <span id="hudGems">100</span>
+        </div>
+        <div class="bg-slate-900/85 border border-cyan-400/30 text-cyan-300 px-2.5 py-1.5 rounded-xl" dir="ltr">
+          🎟️ <span id="hudPassXp">0/1,000</span>
+        </div>
+        <button id="openSettingsBtn" type="button" title="הגדרות" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-white flex items-center justify-center text-lg shadow cursor-pointer">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- מרכז הלובי -->
+    <main class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      <div class="hidden md:block md:col-span-3"></div>
+
+      <div class="md:col-span-5 flex flex-col items-center justify-center text-center gap-2">
+        <div id="centerAvatarRing" class="center-avatar-ring w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1.5 flex items-center justify-center shadow-2xl" style="background: linear-gradient(135deg, #ff2a85, #ffe600);">
+          <div id="centerAvatarInner" class="center-avatar-inner w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-950 flex items-center justify-center text-4xl sm:text-5xl">
+            👑
+          </div>
+        </div>
+        <div class="bg-slate-950/65 backdrop-blur-sm px-3.5 py-1.5 rounded-2xl border border-white/10">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <span id="centerBrawlerName" class="text-xl sm:text-2xl font-black text-white tracking-wide" dir="ltr">TITAN OVERLORD</span>
+            <span id="centerBrawlerLvl" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-slate-800 border border-white/15 text-amber-300">LVL 1</span>
+            <span id="vipBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400/20 border border-amber-300 text-amber-200">VIP 35₪</span>
+          </div>
+          <div id="centerBrawlerRole" class="text-xs font-extrabold text-cyan-300 mt-0.5" dir="ltr">MYTHIC OVERPOWERED • מבוך גדול</div>
+        </div>
+      </div>
+
+      <!-- כרטיס MODES -->
+      <div class="md:col-span-4 flex flex-col items-center md:items-end justify-center">
+        <div class="w-full max-w-xs bg-slate-900/90 border border-white/15 rounded-2xl p-3 shadow-2xl backdrop-blur-md">
+          <div class="flex items-center justify-between text-[11px] font-black text-slate-300 mb-2">
+            <span id="lobbySelectModeLabel">בחר מצב קרב</span>
+            <button id="openModesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-xs font-black cursor-pointer">
+              MODES
+            </button>
+          </div>
+
+          <button id="activeModeCardBtn" type="button" class="w-full text-right p-3 rounded-xl bg-gradient-to-r from-violet-600/80 to-fuchsia-600/80 hover:brightness-110 border border-white/20 shadow-lg transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div id="activeModeTitle" class="text-sm sm:text-base font-black text-white" dir="ltr">GEM GRAB</div>
+                <div id="activeModeSub" class="text-[11px] text-white/90 font-semibold">אסוף 10 יהלומים במבוך</div>
+              </div>
+              <span id="activeModeIcon" class="text-2xl">💎</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- שורה תחתונה -->
+    <footer class="flex flex-wrap items-end justify-between gap-2.5">
+      <div class="flex items-center gap-2">
+        <button id="openShopBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-sky-600/90 hover:bg-sky-500 border border-sky-300/35 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+          🛒 SHOP
+        </button>
+        <button id="openBrawlersBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-purple-600/90 hover:bg-purple-500 border border-purple-300/35 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+          🥊 BRAWLERS
+        </button>
+        <button id="openPassBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-amber-500/90 hover:bg-amber-400 border border-amber-200/40 text-slate-950 text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+          🎟️ BATTLE PASS (250)
+        </button>
+      </div>
+
+      <button id="startBattleBtn" type="button" class="battle-btn px-8 py-3 sm:px-11 sm:py-3.5 rounded-2xl text-white font-black text-lg sm:text-2xl tracking-wider cursor-pointer">
+        !BATTLE ⚔️
+      </button>
+    </footer>
+  </div>
+
+  <!-- חלונות קופצים -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div id="modesModal" class="hidden w-full max-w-2xl max-h-[86vh] flex flex-col bg-slate-900 border border-white/15 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5 mb-3">
+        <h3 class="text-lg font-black text-cyan-300">MODES — כל מצבי המשחק</h3>
+        <button type="button" data-close-modal class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white cursor-pointer">סגור ✕</button>
+      </div>
+      <div id="modesModalGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1"></div>
+    </div>
+
+    <div id="brawlersModal" class="hidden w-full max-w-2xl max-h-[86vh] flex flex-col bg-slate-900 border border-white/15 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5 mb-3">
+        <h3 class="text-lg font-black text-amber-300">BRAWLERS — בחירה ושדרוג</h3>
+        <button type="button" data-close-modal class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white cursor-pointer">סגור ✕</button>
+      </div>
+      <div id="brawlersModalGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1"></div>
+    </div>
+
+    <div id="shopModal" class="hidden w-full max-w-lg max-h-[86vh] flex flex-col bg-slate-900 border border-white/15 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5 mb-3">
+        <h3 class="text-lg font-black text-sky-300">SHOP — חנות</h3>
+        <button type="button" data-close-modal class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white cursor-pointer">סגור ✕</button>
+      </div>
+      <div class="space-y-2.5 text-sm overflow-y-auto pr-1">
+        <div class="text-[11px] font-black text-amber-300 uppercase tracking-wider pt-0.5">💳 חבילות כסף אמיתי (₪)</div>
+        <div id="shopRealMoneyList" class="space-y-2"></div>
+
+        <div class="text-[11px] font-black text-fuchsia-300 uppercase tracking-wider pt-2">💎 חבילות יהלומים</div>
+        <div id="shopGemsList" class="space-y-2"></div>
+
+        <div class="text-[11px] font-black text-cyan-300 uppercase tracking-wider pt-2">🎭 סקינים לבראולרים (Skins)</div>
+        <div id="shopSkinsList" class="space-y-2"></div>
+
+        <div class="text-[11px] font-black text-yellow-300 uppercase tracking-wider pt-2">🪙 מטבעות ופרסי בונוס</div>
+        <div id="shopRewardsList" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- Battle Pass עד שלב 250 עם מסלול כרטיסים בהשראת התמונה + אזור VIP 35 ש"ח -->
+    <div id="passModal" class="hidden w-full max-w-[96vw] max-h-[92vh] flex flex-col rounded-3xl p-4 sm:p-5 shadow-2xl border-2 border-indigo-400/40" style="background: linear-gradient(135deg, #4c1d95 0%, #5b21b6 45%, #312e81 100%);">
+      <div class="flex items-center justify-between border-b border-white/15 pb-2.5 mb-2.5 gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shadow">🎟️ SEASON 57 • 250 TIERS</span>
+          <div id="passProgressText" class="px-3 py-1 rounded-xl bg-slate-950/65 border border-white/15 text-xs text-amber-200 font-black">דרגה פתוחה: 1 / 250 • XP: 0 / 1,000</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="vipPassBtn" type="button" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow cursor-pointer">
+            🔒 VIP PASS • 35 ₪
+          </button>
+          <button type="button" data-close-modal class="px-3 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-xs font-black text-white cursor-pointer">סגור ✕</button>
+        </div>
+      </div>
+
+      <!-- באנר VIP PASS נעול בתשלום 35 ש"ח -->
+      <div id="vipLockedBanner" class="mb-2.5 p-2.5 rounded-2xl bg-slate-950/65 border border-amber-300/45 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span id="vipLockIcon" class="text-lg">🔒</span>
+          <div>
+            <div id="vipBannerTitle" class="text-xs sm:text-sm font-black text-amber-300">VIP PASS נעול — 35 ₪</div>
+            <div id="vipBannerDesc" class="text-[11px] text-indigo-100/85">כל ניצחון = +500 פאס • כל 1,000 פאס פותחים דרגה חדשה במסלול (למעלה VIP כחול, למטה פרס שלב).</div>
+          </div>
+        </div>
+        <button id="unlockVipBannerBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer">
+          פתח VIP • 35 ₪
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 mb-2.5 overflow-x-auto pb-1">
+        <button type="button" data-pass-jump="1" class="px-2.5 py-1 rounded-lg bg-slate-950/70 hover:bg-slate-900 border border-white/15 text-xs font-black text-cyan-300 cursor-pointer">1–50</button>
+        <button type="button" data-pass-jump="51" class="px-2.5 py-1 rounded-lg bg-slate-950/70 hover:bg-slate-900 border border-white/15 text-xs font-black text-cyan-300 cursor-pointer">51–100</button>
+        <button type="button" data-pass-jump="101" class="px-2.5 py-1 rounded-lg bg-slate-950/70 hover:bg-slate-900 border border-white/15 text-xs font-black text-cyan-300 cursor-pointer">101–150</button>
+        <button type="button" data-pass-jump="151" class="px-2.5 py-1 rounded-lg bg-slate-950/70 hover:bg-slate-900 border border-white/15 text-xs font-black text-cyan-300 cursor-pointer">151–200</button>
+        <button type="button" data-pass-jump="201" class="px-2.5 py-1 rounded-lg bg-slate-950/70 hover:bg-slate-900 border border-white/15 text-xs font-black text-amber-300 cursor-pointer">201–250</button>
+      </div>
+
+      <!-- מסלול כרטיסים אופקי בסגנון התמונה -->
+      <div id="passTiersList" class="flex items-stretch gap-3 overflow-x-auto pb-2 pt-1 flex-1"></div>
+    </div>
+
+    <!-- חלון הגדרות (גלגל שיניים): טבלת מובילי גביעים, שפות ו-VIP 35 ש"ח -->
+    <div id="settingsModal" class="hidden w-full max-w-2xl max-h-[88vh] flex flex-col bg-slate-900 border border-white/15 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5 mb-3">
+        <h3 class="text-lg font-black text-cyan-300">⚙️ הגדרות, שפות ומובילי הגביעים</h3>
+        <button type="button" data-close-modal class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white cursor-pointer">סגור ✕</button>
+      </div>
+
+      <div class="space-y-4 overflow-y-auto pr-1 text-sm">
+        <!-- בחירת שפה -->
+        <div class="bg-slate-950/75 border border-white/10 rounded-2xl p-3">
+          <div class="font-black text-white mb-2">🌐 שפת המשחק (Language)</div>
+          <div id="languageGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- טבלת מובילי הגביעים -->
+        <div class="bg-slate-950/75 border border-amber-400/25 rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-black text-amber-300">🏆 האנשים עם הכי הרבה גביעים (Leaderboard)</span>
+            <span class="text-[11px] text-slate-400">TOP PLAYERS</span>
+          </div>
+          <div id="leaderboardList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- VIP PASS 35 ש"ח -->
+        <div class="bg-slate-950/75 border border-amber-300/30 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-amber-300">👑 VIP PASS — 35 ₪</div>
+            <div class="text-xs text-slate-300">חיבור תשלום יבוצע בסוף; כרגע אפשר לפתוח ולבדוק את אזור ה-VIP הנעול.</div>
+          </div>
+          <button id="settingsVipBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer">35 ₪</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- מסך התאמת שחקנים (Matchmaking) לפני הקרב -->
+  <div id="matchmakingScreen" class="hidden fixed inset-0 z-30 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center">
+    <div class="w-full max-w-md bg-slate-900 border border-cyan-400/30 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="text-xs font-black tracking-wider text-cyan-300">MATCHMAKING</div>
+      <h2 id="mmTitle" class="text-xl font-black text-white">מחפש שחקנים אמיתיים...</h2>
+      <div id="mmModeInfo" class="text-xs font-bold text-amber-300" dir="ltr">GEM GRAB</div>
+
+      <div class="bg-slate-950/80 border border-white/10 rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs font-black">
+          <span class="text-slate-300">שחקנים שנמצאו:</span>
+          <span id="mmFoundCount" class="text-emerald-300" dir="ltr">1 / 6</span>
+        </div>
+        <div class="flex items-center justify-between text-xs font-black">
+          <span class="text-slate-300">שחקנים שחסרים:</span>
+          <span id="mmMissingCount" class="text-amber-300" dir="ltr">5</span>
+        </div>
+        <div id="mmStatusNote" class="text-[11px] text-cyan-200 pt-1">
+          ממתין לשחקנים נוספים בזירה...
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="mmPlayBotsNowBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-black cursor-pointer">
+          שחק נגד בוטים עכשיו 🤖
+        </button>
+        <button id="mmCancelBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-black cursor-pointer">
+          ביטול
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- מסך הקרב -->
+  <div id="battleScreen" class="hidden relative w-full h-full overflow-hidden bg-slate-950">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="pointer-events-none absolute top-2.5 left-3 right-3 z-20 flex items-start justify-between gap-2">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2 bg-slate-950/85 border border-white/15 px-3 py-1 rounded-xl">
+          <span id="hudModeTitle" class="text-xs sm:text-sm font-black text-cyan-300" dir="ltr">GEM GRAB</span>
+          <span class="text-white/30">|</span>
+          <span id="hudTimer" class="text-xs sm:text-sm font-black text-amber-300" dir="ltr">02:30</span>
+        </div>
+        <div id="hudObjective" class="bg-slate-950/80 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg w-fit">
+          יהלומים: 0 / 10
+        </div>
+      </div>
+
+      <div id="bossHud" class="hidden flex-1 max-w-xs sm:max-w-sm bg-slate-950/85 border border-rose-500/40 rounded-xl px-3 py-1.5">
+        <div class="flex items-center justify-between text-[11px] font-black text-rose-300 mb-1">
+          <span>👹 OVERDRIVE BOSS</span>
+          <span id="bossHpText" dir="ltr">21,000 / 21,000</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="bossHpBar" class="h-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="battleMusicBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-fuchsia-400/35 text-fuchsia-200 text-xs font-black cursor-pointer">
+          🎵
+        </button>
+        <button id="battleFullscreenBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-violet-400/35 text-violet-200 text-xs font-black cursor-pointer">
+          ⛶
+        </button>
+        <button id="exitBattleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-rose-950 border border-rose-400/35 text-rose-200 text-xs font-black cursor-pointer">
+          לובי ↩
+        </button>
+      </div>
+    </div>
+
+    <!-- ג'ויסטיק שמאלי לתנועה -->
+    <div id="moveJoyZone" class="joy-pad absolute bottom-4 left-4 sm:bottom-6 sm:left-7 z-30 w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-slate-900/65 border-2 border-cyan-400/65 flex items-center justify-center">
+      <div class="pointer-events-none text-[10px] font-extrabold text-cyan-200/80">MOVE</div>
+      <div id="moveJoyKnob" class="pointer-events-none absolute rounded-full bg-gradient-to-br from-cyan-300 to-blue-600 border-2 border-white/90 shadow-xl" style="width: 56px; height: 56px; transform: translate(0px, 0px);"></div>
+    </div>
+
+    <!-- כפתור SUPER מרכזי -->
+    <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30">
+      <button id="superBtn" type="button" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-800/90 border-4 border-slate-600 text-slate-300 font-black text-xs sm:text-sm flex flex-col items-center justify-center shadow-2xl cursor-pointer">
+        <span>⚡</span>
+        <span id="superChargeText" dir="ltr">0%</span>
+      </button>
+    </div>
+
+    <!-- ג'ויסטיק ימני לכיוון וירי -->
+    <div id="aimJoyZone" class="joy-pad absolute bottom-4 right-4 sm:bottom-6 sm:right-7 z-30 w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-slate-900/65 border-2 border-rose-400/65 flex items-center justify-center">
+      <div class="pointer-events-none text-[10px] font-extrabold text-rose-200/80">AIM / FIRE</div>
+      <div id="aimJoyKnob" class="pointer-events-none absolute rounded-full bg-gradient-to-br from-rose-400 to-orange-600 border-2 border-white/90 shadow-xl" style="width: 56px; height: 56px; transform: translate(0px, 0px);"></div>
+    </div>
+
+    <!-- חלון סיום קרב -->
+    <div id="endModal" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-slate-900 border border-white/15 rounded-3xl p-5 text-center shadow-2xl">
+        <div id="endTag" class="inline-block px-3 py-1 rounded-full text-xs font-black mb-2 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+          VICTORY
+        </div>
+        <h2 id="endTitle" class="text-2xl font-black text-white mb-1">ניצחון!</h2>
+        <p id="endDesc" class="text-xs sm:text-sm text-slate-300 mb-4"></p>
+        <div class="flex items-center gap-2.5">
+          <button id="replayBtn" type="button" class="battle-btn flex-1 py-2.5 rounded-2xl text-white font-black text-base cursor-pointer">
+            שחק שוב ⚔️
+          </button>
+          <button id="backToLobbyBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-white font-extrabold text-base cursor-pointer">
+            ללובי
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class ArenaGrooveSynth {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.playing = false;
+        this.timer = null;
+        this.step = 0;
+        this.bpm = 114;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = 0.22;
+            this.master.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return true;
+        } catch (_e) {
+          return false;
+        }
+      }
+
+      softBass(t, freq) {
+        if (!this.ctx || !this.master || freq <= 0) return;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        flt.type = "lowpass";
+        flt.frequency.setValueAtTime(520, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.28, t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        osc.connect(flt);
+        flt.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      }
+
+      chime(t, freq, dur = 0.28) {
+        if (!this.ctx || !this.master || freq <= 0) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      tick() {
+        if (!this.playing || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // C major -> A minor -> F major -> G major upbeat melody
+        const chordsBass = [130.81, 110.0, 87.31, 98.0];
+        const melody = [
+          523.25, 659.25, 783.99, 659.25,
+          587.33, 659.25, 523.25, 440.0,
+          523.25, 698.46, 880.0, 698.46,
+          659.25, 587.33, 493.88, 587.33
+        ];
+        const harmony = [
+          392.0, 0, 523.25, 0,
+          329.63, 0, 440.0, 0,
+          349.23, 0, 523.25, 0,
+          392.0, 0, 493.88, 0
+        ];
+
+        if (this.step % 4 === 0) {
+          this.softBass(now, chordsBass[(this.step / 4) % chordsBass.length]);
+        }
+        this.chime(now, melody[this.step % melody.length], 0.25);
+        if (harmony[this.step % harmony.length] > 0) {
+          this.chime(now, harmony[this.step % harmony.length], 0.32);
+        }
+        this.step = (this.step + 1) % 16;
+      }
+
+      toggle() {
+        if (!this.init()) return false;
+        if (this.playing) {
+          this.playing = false;
+          if (this.timer) {
+            clearInterval(this.timer);
+            this.timer = null;
+          }
+        } else {
+          this.playing = true;
+          const stepMs = (60 / this.bpm / 2) * 1000;
+          this.tick();
+          this.timer = setInterval(() => this.tick(), stepMs);
+        }
+        return this.playing;
+      }
+    }
+
+    const arenaGrooveSynth = new ArenaGrooveSynth();
+
+    const PASS_XP_PER_TIER = 1000;
+    const WIN_PASS_XP = 500;
+
+    const LANGUAGES = [
+      { code: "he", label: "עברית", dir: "rtl", selectMode: "בחר מצב קרב", battle: "!BATTLE ⚔️" },
+      { code: "en", label: "English", dir: "ltr", selectMode: "SELECT MODE", battle: "BATTLE! ⚔️" },
+      { code: "ar", label: "العربية", dir: "rtl", selectMode: "اختر وضع اللعب", battle: "!معركة ⚔️" },
+      { code: "ru", label: "Русский", dir: "ltr", selectMode: "ВЫБЕРИТЕ РЕЖИМ", battle: "БОЙ! ⚔️" },
+      { code: "es", label: "Español", dir: "ltr", selectMode: "ELEGIR MODO", battle: "¡BATALLA! ⚔️" },
+      { code: "fr", label: "Français", dir: "ltr", selectMode: "CHOISIR MODE", battle: "COMBAT ! ⚔️" }
+    ];
+
+    const TOP_PLAYERS = [
+      { name: "SHADOW_BLITZ", trophies: 9420 },
+      { name: "VEX_PRO_99", trophies: 7850 },
+      { name: "NOVA_SLAYER", trophies: 6310 },
+      { name: "IRON_TITAN", trophies: 4920 },
+      { name: "ARENA_GHOST", trophies: 3180 }
+    ];
+
+    const BRAWLERS = [
+      {
+        id: "titan_overlord",
+        name: "TITAN OVERLORD",
+        role: "MYTHIC OVERPOWERED",
+        emoji: "👑",
+        baseHp: 9500,
+        baseSpeed: 315,
+        baseDmg: 1450,
+        reloadMs: 420,
+        pellets: 3,
+        spreadRad: 0.22,
+        range: 560,
+        superGain: 42,
+        color: "#ff2a85",
+        accent: "#ffe600",
+        op: true,
+        desc: "דמות חזקה בטירוף: ירי משולש מתפוצץ, חיים גבוהים, מהירות על ו-SUPER שמרפא ומעיף יריבים."
+      },
+      {
+        id: "vex",
+        name: "VEX",
+        role: "PLASMA STRIKER",
+        emoji: "🔵",
+        baseHp: 4800,
+        baseSpeed: 270,
+        baseDmg: 860,
+        reloadMs: 560,
+        pellets: 2,
+        spreadRad: 0.14,
+        range: 460,
+        superGain: 28,
+        color: "#00bbf9",
+        accent: "#00f5d4",
+        desc: "לוחם פלזמה זריז עם פרץ אנרגיה כפול."
+      },
+      {
+        id: "blitz_striker",
+        name: "BLITZ STRIKER",
+        role: "SPEED ASSASSIN",
+        emoji: "⚡",
+        baseHp: 4400,
+        baseSpeed: 300,
+        baseDmg: 780,
+        reloadMs: 490,
+        pellets: 1,
+        spreadRad: 0.04,
+        range: 450,
+        superGain: 26,
+        color: "#00f5d4",
+        accent: "#38bdf8",
+        desc: "תנועה מהירה וירי מדויק לטווח בינוני."
+      },
+      {
+        id: "iron_warden",
+        name: "IRON WARDEN",
+        role: "HEAVY TANK",
+        emoji: "🛡️",
+        baseHp: 7400,
+        baseSpeed: 230,
+        baseDmg: 960,
+        reloadMs: 740,
+        pellets: 2,
+        spreadRad: 0.32,
+        range: 360,
+        superGain: 30,
+        color: "#ff9f1c",
+        accent: "#fde047",
+        desc: "שריון כבד וחיים גבוהים לקרבות חזית."
+      },
+      {
+        id: "phantom_sniper",
+        name: "PHANTOM SNIPER",
+        role: "SHARPSHOOTER",
+        emoji: "🎯",
+        baseHp: 4200,
+        baseSpeed: 260,
+        baseDmg: 1350,
+        reloadMs: 780,
+        pellets: 1,
+        spreadRad: 0.01,
+        range: 660,
+        superGain: 34,
+        color: "#9b5de5",
+        accent: "#f472b6",
+        desc: "נזק כבד ממרחק ארוך."
+      },
+      {
+        id: "nova_blaze",
+        name: "NOVA BLAZE",
+        role: "EMBER VANGUARD",
+        emoji: "🔥",
+        baseHp: 5300,
+        baseSpeed: 275,
+        baseDmg: 990,
+        reloadMs: 530,
+        pellets: 2,
+        spreadRad: 0.18,
+        range: 470,
+        superGain: 30,
+        color: "#f97316",
+        accent: "#facc15",
+        desc: "לוחם אש מהיר עם פרץ כפול."
+      }
+    ];
+
+    const MODES = [
+      { id: "gem_grab", title: "GEM GRAB", sub: "אסוף 10 יהלומים במבוך", icon: "💎", kind: "CLASSIC", requiredPlayers: 6, winGems: 10, timeSec: 150, spawnGems: true },
+      { id: "showdown", title: "SHOWDOWN", sub: "קוביות כוח וקרב במבוך", icon: "🔥", kind: "CLASSIC", requiredPlayers: 6, winKills: 8, timeSec: 150, spawnCubes: true },
+      { id: "tactical_extraction", title: "TACTICAL EXTRACTION", sub: "מציאותי • החזק את אזור החילוץ", icon: "🚁", kind: "REALISTIC", requiredPlayers: 6, winKills: 10, timeSec: 150, extraction: true },
+      { id: "hyper_rush", title: "HYPER RUSH", sub: "מציאותי • קצב מהיר במיוחד", icon: "⚡", kind: "REALISTIC", requiredPlayers: 6, winKills: 9, timeSec: 120, speedMult: 1.22, reloadMult: 0.72 },
+      { id: "gravity_rift", title: "GRAVITY RIFT", sub: "מומצא • אזורי כבידה במבוך", icon: "🌀", kind: "CUSTOM", requiredPlayers: 6, winKills: 11, timeSec: 150, gravity: true },
+      { id: "overdrive_boss", title: "OVERDRIVE BOSS", sub: "מומצא • קרב מול בוס ענק", icon: "👹", kind: "CUSTOM", requiredPlayers: 4, winKills: 1, timeSec: 180, boss: true, bossHp: 21000 }
+    ];
+
+    const BOT_TUNING = {
+      hpMult: 1.08,
+      speedMult: 0.98,
+      damageMult: 0.88,
+      cooldownMult: 1.02,
+      extraSpread: 0.08
+    };
+
+    const STORAGE_KEY = "firex_battle_save_v1";
+
+    const SKINS = [
+      {
+        id: "skin_cyber_titan",
+        brawlerId: "titan_overlord",
+        name: "CYBER TITAN",
+        emoji: "🤖",
+        color: "#06b6d4",
+        accent: "#67e8f9",
+        costType: "gems",
+        costAmount: 180,
+        desc: "סקין סייבר ל-TITAN OVERLORD עם ירי טורקיז זוהר ואפקטים חשמליים."
+      },
+      {
+        id: "skin_neon_vex",
+        brawlerId: "vex",
+        name: "NEON VEX",
+        emoji: "💠",
+        color: "#ec4899",
+        accent: "#f9a8d4",
+        costType: "gems",
+        costAmount: 140,
+        desc: "סקין ניאון ל-VEX עם פלזמה ורודה בוהקת."
+      },
+      {
+        id: "skin_inferno_blaze",
+        brawlerId: "nova_blaze",
+        name: "INFERNO BLAZE",
+        emoji: "🌋",
+        color: "#ef4444",
+        accent: "#fde047",
+        costType: "gems",
+        costAmount: 150,
+        desc: "סקין להבה ל-NOVA BLAZE עם ירי אש עוצמתי."
+      },
+      {
+        id: "skin_royal_warden",
+        brawlerId: "iron_warden",
+        name: "ROYAL WARDEN",
+        emoji: "⚜️",
+        color: "#eab308",
+        accent: "#fef08a",
+        costType: "coins",
+        costAmount: 1600,
+        desc: "שריון מלכותי מוזהב ל-IRON WARDEN."
+      }
+    ];
+
+    const state = {
+      trophies: 0,
+      coins: 0,
+      gems: 0,
+      passXp: 0,
+      lang: "he",
+      vipOwned: false,
+      unlockedTier: 1,
+      claimedTiers: {},
+      passStartTier: 1,
+      brawlerId: "titan_overlord",
+      unlockedBrawlers: {
+        titan_overlord: true,
+        vex: false,
+        blitz_striker: false,
+        iron_warden: false,
+        phantom_sniper: false,
+        nova_blaze: false
+      },
+      ownedSkins: {},
+      equippedSkins: {
+        titan_overlord: null,
+        vex: null,
+        blitz_striker: null,
+        iron_warden: null,
+        phantom_sniper: null,
+        nova_blaze: null
+      },
+      modeId: "gem_grab",
+      veryHighSpeed: false,
+      levels: {
+        titan_overlord: 1,
+        vex: 1,
+        blitz_striker: 1,
+        iron_warden: 1,
+        phantom_sniper: 1,
+        nova_blaze: 1
+      }
+    };
+
+    function saveGame() {
+      try {
+        const payload = {
+          trophies: state.trophies,
+          coins: state.coins,
+          gems: state.gems,
+          passXp: state.passXp,
+          lang: state.lang,
+          vipOwned: state.vipOwned,
+          unlockedTier: state.unlockedTier,
+          claimedTiers: state.claimedTiers,
+          passStartTier: state.passStartTier,
+          brawlerId: state.brawlerId,
+          unlockedBrawlers: state.unlockedBrawlers,
+          ownedSkins: state.ownedSkins,
+          equippedSkins: state.equippedSkins,
+          modeId: state.modeId,
+          veryHighSpeed: state.veryHighSpeed,
+          levels: state.levels
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (_e) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object") return;
+
+        if (typeof saved.trophies === "number") state.trophies = saved.trophies;
+        if (typeof saved.coins === "number") state.coins = saved.coins;
+        if (typeof saved.gems === "number") state.gems = saved.gems;
+        if (typeof saved.passXp === "number") state.passXp = saved.passXp;
+        if (typeof saved.lang === "string") state.lang = saved.lang;
+        if (typeof saved.vipOwned === "boolean") state.vipOwned = saved.vipOwned;
+        if (typeof saved.unlockedTier === "number") state.unlockedTier = Math.max(1, Math.min(250, saved.unlockedTier));
+        if (saved.claimedTiers && typeof saved.claimedTiers === "object") state.claimedTiers = saved.claimedTiers;
+        if (typeof saved.passStartTier === "number") state.passStartTier = saved.passStartTier;
+        if (typeof saved.brawlerId === "string") state.brawlerId = saved.brawlerId;
+        if (saved.unlockedBrawlers && typeof saved.unlockedBrawlers === "object") {
+          state.unlockedBrawlers = { ...state.unlockedBrawlers, ...saved.unlockedBrawlers };
+          state.unlockedBrawlers.titan_overlord = true;
+        }
+        if (saved.ownedSkins && typeof saved.ownedSkins === "object") {
+          state.ownedSkins = { ...saved.ownedSkins };
+        }
+        if (saved.equippedSkins && typeof saved.equippedSkins === "object") {
+          state.equippedSkins = { ...state.equippedSkins, ...saved.equippedSkins };
+        }
+        if (typeof saved.modeId === "string") state.modeId = saved.modeId;
+        if (typeof saved.veryHighSpeed === "boolean") state.veryHighSpeed = saved.veryHighSpeed;
+        if (saved.levels && typeof saved.levels === "object") {
+          state.levels = { ...state.levels, ...saved.levels };
+        }
+      } catch (_e) {}
+    }
+
+    function getActiveVisuals(br) {
+      const equippedId = state.equippedSkins[br.id];
+      const skin = equippedId ? SKINS.find((s) => s.id === equippedId && s.brawlerId === br.id) : null;
+      if (skin) {
+        return {
+          skin,
+          name: `${br.name} • ${skin.name}`,
+          emoji: skin.emoji,
+          color: skin.color,
+          accent: skin.accent
+        };
+      }
+      return {
+        skin: null,
+        name: br.name,
+        emoji: br.emoji,
+        color: br.color,
+        accent: br.accent
+      };
+    }
+
+    loadGame();
+
+    const toastEl = document.getElementById("toastMsg");
+    let toastTimeout = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("opacity-0", "-translate-y-2");
+      toastEl.classList.add("opacity-100", "translate-y-0");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove("opacity-100", "translate-y-0");
+        toastEl.classList.add("opacity-0", "-translate-y-2");
+      }, 1900);
+    }
+
+    function getBrawler() {
+      return BRAWLERS.find((b) => b.id === state.brawlerId) || BRAWLERS[0];
+    }
+
+    function getMode() {
+      return MODES.find((m) => m.id === state.modeId) || MODES[0];
+    }
+
+    function getBrawlerStats(br) {
+      const lvl = state.levels[br.id] || 1;
+      const lvlFactor = 1 + (lvl - 1) * 0.14;
+      const hp = Math.round(br.baseHp * lvlFactor);
+      const dmg = Math.round(br.baseDmg * lvlFactor);
+      const speedMult = state.veryHighSpeed ? 1.55 : 1;
+      const speed = Math.round(br.baseSpeed * speedMult);
+      const upgradeCost = lvl * 180;
+      return { lvl, hp, dmg, speed, upgradeCost };
+    }
+
+    function addPassPoints(pts) {
+      state.passXp += pts;
+      let gainedTiers = 0;
+      while (state.passXp >= PASS_XP_PER_TIER && state.unlockedTier < 250) {
+        state.passXp -= PASS_XP_PER_TIER;
+        state.unlockedTier += 1;
+        gainedTiers += 1;
+      }
+      if (state.unlockedTier >= 250) {
+        state.passXp = Math.min(state.passXp, PASS_XP_PER_TIER - 1);
+      }
+      return gainedTiers;
+    }
+
+    function getBrawlerForTier(tier) {
+      const unlockOrder = BRAWLERS.filter((br) => br.id !== "titan_overlord");
+      const idx = Math.floor(tier / 25) - 1;
+      if (tier % 25 === 0 && idx >= 0) {
+        return unlockOrder[idx % unlockOrder.length];
+      }
+      return null;
+    }
+
+    function getPassReward(tier) {
+      const brawlerReward = getBrawlerForTier(tier);
+      if (tier % 50 === 0) {
+        return {
+          coins: 800,
+          gems: 80,
+          vipCoins: 1200,
+          vipGems: 120,
+          brawler: brawlerReward,
+          label: brawlerReward ? `BRAWLER + MEGA (${brawlerReward.name})` : "MEGA CHEST"
+        };
+      }
+      if (brawlerReward) {
+        return {
+          coins: 300,
+          gems: 30,
+          vipCoins: 600,
+          vipGems: 50,
+          brawler: brawlerReward,
+          label: `NEW BRAWLER: ${brawlerReward.name}`
+        };
+      }
+      if (tier % 10 === 0) {
+        return { coins: 350, gems: 35, vipCoins: 600, vipGems: 50, brawler: null, label: "TIER BONUS" };
+      }
+      return {
+        coins: 120 + (tier % 7) * 25,
+        gems: tier % 3 === 0 ? 15 : 8,
+        vipCoins: 220 + (tier % 5) * 35,
+        vipGems: 20,
+        brawler: null,
+        label: "STANDARD"
+      };
+    }
+
+    function handleVipPurchase() {
+      if (state.vipOwned) {
+        toast("👑 VIP PASS (35 ₪) כבר פתוח ופעיל בחשבון שלך!");
+        return;
+      }
+      state.vipOwned = true;
+      state.coins += 500;
+      state.gems += 50;
+      saveGame();
+      refreshLobby();
+      toast("👑 VIP PASS (35 ₪) נפתח! (+500 🪙, +50 💎)");
+    }
+
+    function applyLanguage() {
+      const langObj = LANGUAGES.find((l) => l.code === state.lang) || LANGUAGES[0];
+      document.documentElement.lang = langObj.code;
+      document.documentElement.dir = langObj.dir;
+      document.getElementById("lobbySelectModeLabel").textContent = langObj.selectMode;
+      document.getElementById("startBattleBtn").textContent = langObj.battle;
+    }
+
+    function renderSettingsModal() {
+      const langGrid = document.getElementById("languageGrid");
+      langGrid.innerHTML = "";
+      LANGUAGES.forEach((l) => {
+        const active = l.code === state.lang;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `px-3 py-2 rounded-xl border text-xs font-black cursor-pointer ${
+          active ? "bg-cyan-500/25 border-cyan-400 text-cyan-200" : "bg-slate-900 border-white/10 text-slate-300 hover:border-white/25"
+        }`;
+        btn.textContent = active ? `${l.label} ✓` : l.label;
+        btn.addEventListener("click", () => {
+          state.lang = l.code;
+          applyLanguage();
+          renderSettingsModal();
+          toast(`שפה שונתה ל-${l.label}`);
+        });
+        langGrid.appendChild(btn);
+      });
+
+      const lbList = document.getElementById("leaderboardList");
+      lbList.innerHTML = "";
+      const combined = [
+        ...TOP_PLAYERS.map((p) => ({ name: p.name, trophies: p.trophies, isUser: false })),
+        { name: "FIREX_KING (YOU)", trophies: state.trophies, isUser: true }
+      ].sort((a, b) => b.trophies - a.trophies);
+
+      combined.forEach((row, idx) => {
+        const div = document.createElement("div");
+        div.className = `flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs font-black ${
+          row.isUser ? "bg-cyan-950/70 border-cyan-400/50 text-cyan-200" : "bg-slate-900/80 border-white/10 text-slate-200"
+        }`;
+        div.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-amber-300">#${idx + 1}</span>
+            <span dir="ltr">${row.name}</span>
+          </div>
+          <span class="text-amber-300" dir="ltr">🏆 ${row.trophies.toLocaleString("en-US")}</span>
+        `;
+        lbList.appendChild(div);
+      });
+    }
+
+    function renderPassModal() {
+      const claimedCount = Object.keys(state.claimedTiers).length;
+      document.getElementById("passProgressText").textContent =
+        `דרגה פתוחה: ${state.unlockedTier} / 250 • פאס: ${state.passXp} / ${PASS_XP_PER_TIER} • נאספו: ${claimedCount}`;
+
+      document.getElementById("vipPassBtn").textContent = state.vipOwned ? "👑 VIP PASS • פעיל" : "🔒 VIP PASS • 35 ₪";
+      document.getElementById("vipLockIcon").textContent = state.vipOwned ? "👑" : "🔒";
+      document.getElementById("vipBannerTitle").textContent = state.vipOwned
+        ? "אזור VIP PASS פתוח ופעיל (35 ₪)"
+        : "אזור VIP PASS נעול בתשלום — 35 ₪";
+      document.getElementById("vipBannerDesc").textContent = state.vipOwned
+        ? "בונוס VIP פעיל • רק ניצחון מעניק +500 פאס (1,000 פאס = דרגה חדשה)."
+        : "רק ניצחון מעניק +500 פאס (1,000 פאס = דרגה חדשה). פתיחת VIP ב-35 ₪ פותחת את שכבת ה-VIP הנעולה.";
+
+      const unlockBtn = document.getElementById("unlockVipBannerBtn");
+      unlockBtn.textContent = state.vipOwned ? "VIP פעיל ✓" : "פתח VIP • 35 ₪";
+
+      const list = document.getElementById("passTiersList");
+      list.innerHTML = "";
+      const start = Math.max(1, Math.min(241, state.passStartTier));
+      const end = Math.min(250, start + 24);
+
+      for (let tier = start; tier <= end; tier++) {
+        const rw = getPassReward(tier);
+        const unlocked = tier <= state.unlockedTier;
+        const vipUnlocked = unlocked && state.vipOwned;
+        const claimed = !!state.claimedTiers[tier];
+
+        const col = document.createElement("div");
+        col.className = "w-48 sm:w-56 shrink-0 flex flex-col items-center justify-between gap-1.5";
+
+        const topLock = !state.vipOwned
+          ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/75 text-[10px] font-black text-amber-300">🔒 35₪</span>`
+          : !unlocked
+            ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/75 text-[10px] font-black text-slate-300">🔒 דרגה ${tier}</span>`
+            : `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emerald-500/90 text-[10px] font-black text-slate-950">VIP ✓</span>`;
+        const vipIcon = tier % 10 === 0 ? "🎁" : tier % 3 === 0 ? "💎" : "🪙";
+        const vipMainText = tier % 10 === 0 ? `+${rw.vipGems}💎` : `+${rw.vipCoins}`;
+
+        const freeIcon = rw.brawler ? rw.brawler.emoji : tier % 10 === 0 ? "⭐" : tier % 3 === 0 ? "💎" : "🪙";
+        const freeMainText = rw.brawler ? rw.brawler.name : tier % 10 === 0 ? "MEGA" : tier % 3 === 0 ? `+${rw.gems}` : `+${rw.coins}`;
+
+        col.innerHTML = `
+          <!-- כרטיס VIP עליון כחול (נפתח רק אם קנית VIP 35 ש"ח וגם הגעת לדרגה) -->
+          <div class="relative w-full h-32 rounded-2xl border-2 ${
+            vipUnlocked ? "border-cyan-200" : "border-sky-300/45 opacity-85"
+          } bg-gradient-to-b from-sky-400 via-blue-500 to-blue-700 p-2 flex flex-col items-center justify-between text-center shadow-lg">
+            ${topLock}
+            <div class="text-[10px] font-black tracking-wide text-blue-950 bg-sky-200/90 px-2 py-0.5 rounded-full">VIP PASS</div>
+            <div class="text-3xl leading-none">${vipUnlocked ? vipIcon : "🔒"}</div>
+            <div class="w-full py-0.5 rounded-lg bg-slate-950/55 text-amber-200 font-black text-xs" dir="ltr">${vipMainText}</div>
+          </div>
+
+          <!-- נקודת מספר שלב על הפס המרכזי -->
+          <div class="w-full flex items-center justify-center my-0.5">
+            <div class="w-8 h-8 rounded-full ${
+              unlocked ? "bg-emerald-400 text-slate-950 border-2 border-white" : "bg-slate-900 text-slate-300 border-2 border-indigo-300/40"
+            } font-black text-xs flex items-center justify-center shadow">
+              ${tier}
+            </div>
+          </div>
+
+          <!-- כרטיס פרס שלב תחתון -->
+          <div class="w-full h-32 rounded-2xl border-2 ${
+            unlocked ? "border-amber-300" : "border-white/25"
+          } bg-gradient-to-b from-indigo-500/85 via-blue-700/85 to-slate-900 p-2 flex flex-col items-center justify-between text-center shadow-lg">
+            <div class="text-[10px] font-black text-cyan-200">${rw.label}</div>
+            <div class="text-3xl leading-none">${freeIcon}</div>
+            <div class="text-[11px] font-extrabold text-white" dir="ltr">+${rw.coins}🪙 +${rw.gems}💎</div>
+            <button type="button" data-claim-tier="${tier}" ${!unlocked || claimed ? "disabled" : ""} class="w-full py-1 rounded-xl text-[11px] font-black ${
+              claimed
+                ? "bg-emerald-500/30 text-emerald-200 border border-emerald-300/40"
+                : unlocked
+                  ? "bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer shadow"
+                  : "bg-slate-950/70 text-slate-400"
+            }">
+              ${claimed ? "GET ✓" : unlocked ? "GET!" : "LOCKED"}
+            </button>
+          </div>
+        `;
+
+        const btn = col.querySelector(`[data-claim-tier="${tier}"]`);
+        if (btn && unlocked && !claimed) {
+          btn.addEventListener("click", () => {
+            state.claimedTiers[tier] = true;
+            const vipBonusCoins = state.vipOwned ? rw.vipCoins : 0;
+            const vipBonusGems = state.vipOwned ? rw.vipGems : 0;
+            state.coins += rw.coins + vipBonusCoins;
+            state.gems += rw.gems + vipBonusGems;
+            let unlockedMsg = "";
+            if (rw.brawler) {
+              state.unlockedBrawlers[rw.brawler.id] = true;
+              unlockedMsg = ` • נפתח בראולר חדש: ${rw.brawler.emoji} ${rw.brawler.name}!`;
+            }
+            saveGame();
+            refreshLobby();
+            renderPassModal();
+            toast(`נאסף פרס דרגה ${tier}!${unlockedMsg}`);
+          });
+        }
+
+        list.appendChild(col);
+      }
+    }
+
+    function refreshLobby() {
+      applyLanguage();
+      document.getElementById("hudTrophies").textContent = state.trophies.toLocaleString("en-US");
+      document.getElementById("hudCoins").textContent = state.coins.toLocaleString("en-US");
+      document.getElementById("hudGems").textContent = state.gems.toLocaleString("en-US");
+      document.getElementById("hudPassXp").textContent = `${state.passXp}/${PASS_XP_PER_TIER} (T${state.unlockedTier})`;
+      document.getElementById("vipBadge").classList.toggle("hidden", !state.vipOwned);
+      document.getElementById("ultraSpeedLabel").textContent = state.veryHighSpeed
+        ? "⚡ מהירות גבוהה מאוד: פעיל"
+        : "⚡ מהירות גבוהה מאוד: כבוי";
+
+      const b = getBrawler();
+      const bStats = getBrawlerStats(b);
+      const vis = getActiveVisuals(b);
+      document.getElementById("centerBrawlerName").textContent = vis.name;
+      document.getElementById("centerBrawlerLvl").textContent = `LVL ${bStats.lvl}`;
+      document.getElementById("centerBrawlerRole").textContent = `${b.role} • HP ${bStats.hp.toLocaleString("en-US")} • SPD ${bStats.speed}`;
+      document.getElementById("centerAvatarInner").textContent = vis.emoji;
+      document.getElementById("centerAvatarRing").style.background = `linear-gradient(135deg, ${vis.color}, ${vis.accent})`;
+
+      const m = getMode();
+      document.getElementById("activeModeTitle").textContent = m.title;
+      document.getElementById("activeModeSub").textContent = m.sub;
+      document.getElementById("activeModeIcon").textContent = m.icon;
+
+      const mGrid = document.getElementById("modesModalGrid");
+      mGrid.innerHTML = "";
+      MODES.forEach((mode) => {
+        const active = mode.id === m.id;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `text-right p-3 rounded-2xl border transition cursor-pointer ${
+          active ? "bg-slate-800 border-cyan-400 ring-2 ring-cyan-400/30" : "bg-slate-950/70 border-white/10 hover:border-white/25"
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-black text-white text-sm" dir="ltr">${mode.icon} ${mode.title}</span>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">${mode.kind}</span>
+          </div>
+          <div class="text-xs text-slate-300">${mode.sub}</div>
+        `;
+        card.addEventListener("click", () => {
+          state.modeId = mode.id;
+          refreshLobby();
+          closeAllModals();
+          toast(`נבחר מצב: ${mode.title}`);
+        });
+        mGrid.appendChild(card);
+      });
+
+      const bGrid = document.getElementById("brawlersModalGrid");
+      bGrid.innerHTML = "";
+      BRAWLERS.forEach((br) => {
+        const isUnlocked = !!state.unlockedBrawlers[br.id];
+        const active = br.id === b.id;
+        const st = getBrawlerStats(br);
+        const card = document.createElement("div");
+        card.className = `p-3 rounded-2xl border flex flex-col justify-between gap-2 ${
+          active ? "bg-slate-800 border-amber-300 ring-2 ring-amber-300/30" : isUnlocked ? "bg-slate-950/70 border-white/10" : "bg-slate-950/45 border-white/5 opacity-80"
+        }`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-black text-white text-sm" dir="ltr">${isUnlocked ? br.emoji : "🔒"} ${br.name}</span>
+              <span class="text-[10px] font-black px-2 py-0.5 rounded ${
+                isUnlocked ? "bg-amber-500/20 text-amber-300" : "bg-slate-800 text-slate-400"
+              }">${isUnlocked ? `LVL ${st.lvl}` : "כל 25 שלבים בפאס"}</span>
+            </div>
+            <div class="text-[11px] text-cyan-300 font-bold mb-1" dir="ltr">HP ${st.hp.toLocaleString("en-US")} • DMG ${st.dmg.toLocaleString("en-US")} • SPD ${st.speed}</div>
+            <div class="text-xs text-slate-300">${br.desc}</div>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" data-select-brawler="${br.id}" ${!isUnlocked ? "disabled" : ""} class="flex-1 py-1.5 rounded-xl ${
+              !isUnlocked ? "bg-slate-900 text-slate-500 cursor-not-allowed" : active ? "bg-emerald-600 text-white cursor-pointer" : "bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+            } text-xs font-black">
+              ${!isUnlocked ? "🔒 נפתח כל 25 שלבים" : active ? "נבחר ✓" : "בחר לוחם"}
+            </button>
+            <button type="button" data-upgrade-brawler="${br.id}" ${!isUnlocked ? "disabled" : ""} class="px-3 py-1.5 rounded-xl ${
+              !isUnlocked ? "bg-slate-900 text-slate-600 cursor-not-allowed" : "bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer"
+            } text-xs font-black">
+              שדרג (${st.upgradeCost}🪙)
+            </button>
+          </div>
+        `;
+
+        if (isUnlocked) {
+          card.querySelector(`[data-select-brawler="${br.id}"]`).addEventListener("click", () => {
+            state.brawlerId = br.id;
+            saveGame();
+            refreshLobby();
+            closeAllModals();
+            toast(`נבחר לוחם: ${br.name}`);
+          });
+
+          card.querySelector(`[data-upgrade-brawler="${br.id}"]`).addEventListener("click", (e) => {
+            e.stopPropagation();
+            const currentCost = getBrawlerStats(br).upgradeCost;
+            if (state.coins < currentCost) {
+              toast("אין מספיק מטבעות לשדרוג!");
+              return;
+            }
+            state.coins -= currentCost;
+            state.levels[br.id] = (state.levels[br.id] || 1) + 1;
+            saveGame();
+            refreshLobby();
+            toast(`${br.name} שודרג לרמה ${state.levels[br.id]}!`);
+          });
+        }
+
+        bGrid.appendChild(card);
+      });
+    }
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modals = {
+      modes: document.getElementById("modesModal"),
+      brawlers: document.getElementById("brawlersModal"),
+      shop: document.getElementById("shopModal"),
+      pass: document.getElementById("passModal"),
+      settings: document.getElementById("settingsModal")
+    };
+
+    function openModal(key) {
+      Object.values(modals).forEach((el) => el.classList.add("hidden"));
+      if (modals[key]) {
+        if (key === "pass") renderPassModal();
+        if (key === "shop") renderShopModal();
+        if (key === "settings") renderSettingsModal();
+        modals[key].classList.remove("hidden");
+        modalBackdrop.classList.remove("hidden");
+      }
+    }
+
+    function closeAllModals() {
+      modalBackdrop.classList.add("hidden");
+      Object.values(modals).forEach((el) => el.classList.add("hidden"));
+    }
+
+    document.getElementById("openModesBtn").addEventListener("click", () => openModal("modes"));
+    document.getElementById("activeModeCardBtn").addEventListener("click", () => openModal("modes"));
+    document.getElementById("openBrawlersBtn").addEventListener("click", () => openModal("brawlers"));
+    document.getElementById("openShopBtn").addEventListener("click", () => openModal("shop"));
+    document.getElementById("openPassBtn").addEventListener("click", () => openModal("pass"));
+    document.getElementById("openSettingsBtn").addEventListener("click", () => openModal("settings"));
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeAllModals();
+    });
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", closeAllModals);
+    });
+
+    document.querySelectorAll("[data-pass-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.passStartTier = Number(btn.getAttribute("data-pass-jump")) || 1;
+        renderPassModal();
+      });
+    });
+
+    const SHOP_ITEMS = [
+      // כסף אמיתי (₪)
+      {
+        id: "vip_35",
+        category: "real",
+        title: "👑 VIP PASS",
+        desc: "פותח את מסלול ה-VIP ב-Battle Pass + בונוס פתיחה",
+        priceLabel: "35 ₪",
+        priceType: "ils",
+        priceAmount: 35,
+        grant: { vip: true, coins: 500, gems: 50 }
+      },
+      {
+        id: "mega_gems_79",
+        category: "real",
+        title: "💎 חבילת ענק: 1,200 יהלומים + 3,000 מטבעות",
+        desc: "חבילת פרימיום בכסף אמיתי לשדרוגים ופרסים",
+        priceLabel: "79 ₪",
+        priceType: "ils",
+        priceAmount: 79,
+        grant: { gems: 1200, coins: 3000 }
+      },
+      {
+        id: "mythic_bundle_119",
+        category: "real",
+        title: "🔥 חבילת אלופים: VIP + 2,500 יהלומים + 6,000 מטבעות + 5 דרגות פאס",
+        desc: "חבילת שיא בכסף אמיתי — מקפיצה קדימה בפרסים ובכוח",
+        priceLabel: "119 ₪",
+        priceType: "ils",
+        priceAmount: 119,
+        grant: { vip: true, gems: 2500, coins: 6000, passTiers: 5 }
+      },
+      {
+        id: "starter_gems_15",
+        category: "real",
+        title: "✨ חבילת פתיחה: 250 יהלומים + 800 מטבעות",
+        desc: "חבילה מהירה בכסף אמיתי",
+        priceLabel: "15 ₪",
+        priceType: "ils",
+        priceAmount: 15,
+        grant: { gems: 250, coins: 800 }
+      },
+
+      // חבילות יהלומים (קנייה במטבעות או קבלת פרסי יהלומים)
+      {
+        id: "gems_pack_60",
+        category: "gems",
+        title: "💎 +60 יהלומים",
+        desc: "עלות: 250 מטבעות",
+        priceLabel: "250 🪙",
+        priceType: "coins",
+        priceAmount: 250,
+        grant: { gems: 60 }
+      },
+      {
+        id: "gems_pack_160",
+        category: "gems",
+        title: "💎 +160 יהלומים",
+        desc: "עלות: 600 מטבעות",
+        priceLabel: "600 🪙",
+        priceType: "coins",
+        priceAmount: 600,
+        grant: { gems: 160 }
+      },
+      {
+        id: "gems_pack_400",
+        category: "gems",
+        title: "💎 +400 יהלומים",
+        desc: "עלות: 1,400 מטבעות",
+        priceLabel: "1,400 🪙",
+        priceType: "coins",
+        priceAmount: 1400,
+        grant: { gems: 400 }
+      },
+      {
+        id: "gems_pack_1000",
+        category: "gems",
+        title: "👑💎 +1,000 יהלומים מגה",
+        desc: "עלות: 3,200 מטבעות",
+        priceLabel: "3,200 🪙",
+        priceType: "coins",
+        priceAmount: 3200,
+        grant: { gems: 1000 }
+      },
+      {
+        id: "free_gem_drop",
+        category: "gems",
+        title: "🎁 פרס יהלומים מיידי (+75 יהלומים)",
+        desc: "פרס יהלומים ישיר לחשבון שלך",
+        priceLabel: "קבל פרס",
+        priceType: "free",
+        priceAmount: 0,
+        grant: { gems: 75 }
+      },
+
+      // מטבעות ופרסי בונוס (קנייה ביהלומים או פרסים)
+      {
+        id: "coins_pack_600",
+        category: "rewards",
+        title: "🪙 +600 מטבעות",
+        desc: "עלות: 20 יהלומים",
+        priceLabel: "20 💎",
+        priceType: "gems",
+        priceAmount: 20,
+        grant: { coins: 600 }
+      },
+      {
+        id: "coins_pack_1800",
+        category: "rewards",
+        title: "🪙 +1,800 מטבעות",
+        desc: "עלות: 55 יהלומים",
+        priceLabel: "55 💎",
+        priceType: "gems",
+        priceAmount: 55,
+        grant: { coins: 1800 }
+      },
+      {
+        id: "coins_pack_4500",
+        category: "rewards",
+        title: "💰 +4,500 מטבעות ענק",
+        desc: "עלות: 120 יהלומים",
+        priceLabel: "120 💎",
+        priceType: "gems",
+        priceAmount: 120,
+        grant: { coins: 4500 }
+      },
+      {
+        id: "reward_crate_mix",
+        category: "rewards",
+        title: "🎁 תיבת פרסים: +1,500 מטבעות + 120 יהלומים + 250 גביעים",
+        desc: "עלות: 45 יהלומים",
+        priceLabel: "45 💎",
+        priceType: "gems",
+        priceAmount: 45,
+        grant: { coins: 1500, gems: 120, trophies: 250 }
+      },
+      {
+        id: "reward_pass_boost",
+        category: "rewards",
+        title: "🎟️ פרס Battle Pass: +3 דרגות מלאות + 500 מטבעות",
+        desc: "עלות: 60 יהלומים",
+        priceLabel: "60 💎",
+        priceType: "gems",
+        priceAmount: 60,
+        grant: { passTiers: 3, coins: 500 }
+      },
+      {
+        id: "reward_brawler_key",
+        category: "rewards",
+        title: "🔓 מפתח בראולר: פותח בראולר אקראי זמין + 400 מטבעות",
+        desc: "עלות: 90 יהלומים",
+        priceLabel: "90 💎",
+        priceType: "gems",
+        priceAmount: 90,
+        grant: { unlockNextBrawler: true, coins: 400 }
+      }
+    ];
+
+    function grantShopReward(grant) {
+      if (!grant) return "";
+      const parts = [];
+      if (grant.vip && !state.vipOwned) {
+        state.vipOwned = true;
+        parts.push("VIP PASS פעיל");
+      }
+      if (grant.gems) {
+        state.gems += grant.gems;
+        parts.push(`+${grant.gems.toLocaleString("en-US")} 💎`);
+      }
+      if (grant.coins) {
+        state.coins += grant.coins;
+        parts.push(`+${grant.coins.toLocaleString("en-US")} 🪙`);
+      }
+      if (grant.trophies) {
+        state.trophies += grant.trophies;
+        parts.push(`+${grant.trophies.toLocaleString("en-US")} 🏆`);
+      }
+      if (grant.passTiers) {
+        const nextTier = Math.min(250, state.unlockedTier + grant.passTiers);
+        const added = nextTier - state.unlockedTier;
+        state.unlockedTier = nextTier;
+        if (added > 0) parts.push(`+${added} דרגות פאס`);
+      }
+      if (grant.unlockNextBrawler) {
+        const locked = BRAWLERS.find((b) => !state.unlockedBrawlers[b.id]);
+        if (locked) {
+          state.unlockedBrawlers[locked.id] = true;
+          parts.push(`נפתח ${locked.emoji} ${locked.name}`);
+        } else {
+          state.gems += 100;
+          parts.push("כל הבראולרים כבר פתוחים (+100 💎)");
+        }
+      }
+      return parts.join(" • ");
+    }
+
+    function handleShopBuy(item) {
+      if (item.id === "vip_35" && state.vipOwned) {
+        toast("👑 VIP PASS כבר פעיל בחשבון שלך!");
+        return;
+      }
+      if (item.priceType === "ils") {
+        // חיבור תשלום אמיתי יחובר בהמשך מול שרת הסליקה/Google Play
+        const msg = grantShopReward(item.grant);
+        saveGame();
+        refreshLobby();
+        renderShopModal();
+        toast(`💳 רכישת ${item.priceLabel} אושרה! ${msg}`);
+        return;
+      }
+      if (item.priceType === "coins") {
+        if (state.coins < item.priceAmount) return toast("אין מספיק מטבעות");
+        state.coins -= item.priceAmount;
+      } else if (item.priceType === "gems") {
+        if (state.gems < item.priceAmount) return toast("אין מספיק יהלומים");
+        state.gems -= item.priceAmount;
+      }
+      const msg = grantShopReward(item.grant);
+      saveGame();
+      refreshLobby();
+      renderShopModal();
+      toast(`🎉 ${msg}`);
+    }
+
+    function handleSkinAction(skin) {
+      const owned = !!state.ownedSkins[skin.id];
+      const equipped = state.equippedSkins[skin.brawlerId] === skin.id;
+
+      if (owned) {
+        state.equippedSkins[skin.brawlerId] = equipped ? null : skin.id;
+        saveGame();
+        refreshLobby();
+        renderShopModal();
+        toast(equipped ? `הוסר הסקין ${skin.name}` : `✨ הסקין ${skin.name} הופעל!`);
+        return;
+      }
+
+      if (skin.costType === "gems") {
+        if (state.gems < skin.costAmount) return toast("אין מספיק יהלומים לסקין הזה");
+        state.gems -= skin.costAmount;
+      } else if (skin.costType === "coins") {
+        if (state.coins < skin.costAmount) return toast("אין מספיק מטבעות לסקין הזה");
+        state.coins -= skin.costAmount;
+      }
+
+      state.ownedSkins[skin.id] = true;
+      state.equippedSkins[skin.brawlerId] = skin.id;
+      saveGame();
+      refreshLobby();
+      renderShopModal();
+      toast(`🎭 נקנה והופעל הסקין ${skin.name}!`);
+    }
+
+    function renderShopModal() {
+      const realEl = document.getElementById("shopRealMoneyList");
+      const gemsEl = document.getElementById("shopGemsList");
+      const skinsEl = document.getElementById("shopSkinsList");
+      const rewardsEl = document.getElementById("shopRewardsList");
+      if (!realEl || !gemsEl || !skinsEl || !rewardsEl) return;
+
+      realEl.innerHTML = "";
+      gemsEl.innerHTML = "";
+      skinsEl.innerHTML = "";
+      rewardsEl.innerHTML = "";
+
+      SHOP_ITEMS.forEach((item) => {
+        const isVipAlreadyOwned = item.id === "vip_35" && state.vipOwned;
+        const row = document.createElement("div");
+        const isReal = item.priceType === "ils";
+        row.className = `flex items-center justify-between gap-2 bg-slate-950/75 border ${
+          isReal ? "border-amber-400/45" : "border-white/10"
+        } rounded-2xl p-3`;
+
+        const btnClass = isVipAlreadyOwned
+          ? "bg-emerald-700/70 text-emerald-200 cursor-default"
+          : isReal
+            ? "bg-amber-400 hover:bg-amber-300 text-slate-950"
+            : item.priceType === "free"
+              ? "bg-fuchsia-600 hover:bg-fuchsia-500 text-white"
+              : "bg-emerald-600 hover:bg-emerald-500 text-white";
+
+        const btnText = isVipAlreadyOwned ? "פעיל ✓" : item.priceLabel;
+
+        row.innerHTML = `
+          <div>
+            <div class="font-black ${isReal ? "text-amber-300" : "text-white"} text-xs sm:text-sm">${item.title}</div>
+            <div class="text-[11px] text-slate-300">${item.desc}</div>
+          </div>
+          <button type="button" class="shrink-0 px-3.5 py-1.5 rounded-xl ${btnClass} text-xs font-black cursor-pointer" dir="ltr">${btnText}</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => handleShopBuy(item));
+
+        if (item.category === "real") realEl.appendChild(row);
+        else if (item.category === "gems") gemsEl.appendChild(row);
+        else rewardsEl.appendChild(row);
+      });
+
+      SKINS.forEach((skin) => {
+        const br = BRAWLERS.find((b) => b.id === skin.brawlerId);
+        const owned = !!state.ownedSkins[skin.id];
+        const equipped = state.equippedSkins[skin.brawlerId] === skin.id;
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 bg-slate-950/75 border border-cyan-400/30 rounded-2xl p-3";
+
+        const btnLabel = equipped
+          ? "מופעל ✓"
+          : owned
+            ? "הפעל סקין"
+            : `${skin.costAmount.toLocaleString("en-US")} ${skin.costType === "gems" ? "💎" : "🪙"}`;
+
+        const btnClass = equipped
+          ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+          : owned
+            ? "bg-cyan-500 hover:bg-cyan-400 text-slate-950"
+            : "bg-violet-600 hover:bg-violet-500 text-white";
+
+        row.innerHTML = `
+          <div>
+            <div class="font-black text-cyan-200 text-xs sm:text-sm" dir="ltr">${skin.emoji} ${skin.name} (${br ? br.name : skin.brawlerId})</div>
+            <div class="text-[11px] text-slate-300">${skin.desc}</div>
+          </div>
+          <button type="button" class="shrink-0 px-3.5 py-1.5 rounded-xl ${btnClass} text-xs font-black cursor-pointer" dir="ltr">${btnLabel}</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => handleSkinAction(skin));
+        skinsEl.appendChild(row);
+      });
+    }
+
+    document.getElementById("vipPassBtn").addEventListener("click", () => {
+      handleVipPurchase();
+      renderPassModal();
+    });
+    document.getElementById("unlockVipBannerBtn").addEventListener("click", () => {
+      handleVipPurchase();
+      renderPassModal();
+    });
+    document.getElementById("settingsVipBtn").addEventListener("click", handleVipPurchase);
+
+    document.getElementById("ultraSpeedBtn").addEventListener("click", () => {
+      state.veryHighSpeed = !state.veryHighSpeed;
+      refreshLobby();
+      toast(state.veryHighSpeed ? "⚡ מהירות גבוהה מאוד הופעלה!" : "מהירות גבוהה מאוד כובתה");
+    });
+
+    function syncMusicLabel() {
+      document.getElementById("musicLabel").textContent = arenaGrooveSynth.playing ? "🔊 ARCADE GROOVE ON" : "🎵 ARCADE GROOVE";
+      document.getElementById("battleMusicBtn").textContent = arenaGrooveSynth.playing ? "🔊" : "🎵";
+    }
+
+    function toggleMusic() {
+      arenaGrooveSynth.toggle();
+      syncMusicLabel();
+      toast(arenaGrooveSynth.playing ? "מוזיקת ARCADE GROOVE פעילה" : "מוזיקת ARCADE GROOVE כבויה");
+    }
+
+    document.getElementById("musicToggleBtn").addEventListener("click", toggleMusic);
+    document.getElementById("battleMusicBtn").addEventListener("click", toggleMusic);
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock("landscape").catch(() => {});
+          }
+          toast("מסך מלא הופעל");
+        } else {
+          await document.exitFullscreen();
+          toast("יצאת ממסך מלא");
+        }
+      } catch (_e) {
+        toast("אפשר לשחק ישירות בדפדפן");
+      }
+    }
+
+    document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+    document.getElementById("battleFullscreenBtn").addEventListener("click", toggleFullscreen);
+
+    const lobbyScreen = document.getElementById("lobbyScreen");
+    const matchmakingScreen = document.getElementById("matchmakingScreen");
+    const battleScreen = document.getElementById("battleScreen");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const W = 2200;
+    const H = 1400;
+
+    let mmTimer = null;
+    let mmElapsed = 0;
+
+    function clearMatchmaking() {
+      if (mmTimer) {
+        clearInterval(mmTimer);
+        mmTimer = null;
+      }
+      matchmakingScreen.classList.add("hidden");
+    }
+
+    function startMatchmaking() {
+      closeAllModals();
+      clearMatchmaking();
+      const mode = getMode();
+      const totalNeeded = mode.requiredPlayers || 6;
+      const foundRealPlayers = 1;
+      mmElapsed = 0;
+
+      document.getElementById("mmTitle").textContent = "מחפש שחקנים אמיתיים...";
+      document.getElementById("mmModeInfo").textContent = `${mode.icon} ${mode.title}`;
+      document.getElementById("mmFoundCount").textContent = `${foundRealPlayers} / ${totalNeeded}`;
+      document.getElementById("mmMissingCount").textContent = String(Math.max(0, totalNeeded - foundRealPlayers));
+      document.getElementById("mmStatusNote").textContent = "סורק שחקנים מחוברים בזירה...";
+      matchmakingScreen.classList.remove("hidden");
+
+      mmTimer = setInterval(() => {
+        mmElapsed += 0.6;
+        const missing = Math.max(0, totalNeeded - foundRealPlayers);
+        document.getElementById("mmMissingCount").textContent = String(missing);
+        if (mmElapsed >= 2.2) {
+          document.getElementById("mmTitle").textContent = "אין שחקנים נוספים זמינים כרגע";
+          document.getElementById("mmStatusNote").textContent = `חסרים ${missing} שחקנים אמיתיים — מעביר לקרב מול בוטים חזקים...`;
+        }
+        if (mmElapsed >= 3.4) {
+          clearMatchmaking();
+          launchMatch();
+        }
+      }, 600);
+    }
+
+    document.getElementById("mmPlayBotsNowBtn").addEventListener("click", () => {
+      clearMatchmaking();
+      launchMatch();
+    });
+
+    document.getElementById("mmCancelBtn").addEventListener("click", () => {
+      clearMatchmaking();
+      toast("חיפוש השחקנים בוטל");
+    });
+
+    const match = {
+      active: false,
+      raf: null,
+      lastTs: 0,
+      remSec: 150,
+      kills: 0,
+      gems: 0,
+      cubes: 0,
+      superCharge: 0,
+      player: null,
+      bots: [],
+      boss: null,
+      shots: [],
+      pickups: [],
+      walls: [],
+      gravZones: [],
+      particles: [],
+      waves: [],
+      keys: {},
+      move: { x: 0, y: 0 },
+      aim: { x: 0, y: 0 },
+      lastFire: 0,
+      lastSuper: 0,
+      lastGemAt: 0,
+      lastCubeAt: 0
+    };
+
+    function resizeArena() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = battleScreen.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(r.width * dpr));
+      canvas.height = Math.max(1, Math.floor(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function createMazeWalls() {
+      return [
+        { x: 260, y: 210, w: 340, h: 44 },
+        { x: 760, y: 210, w: 240, h: 44 },
+        { x: 1200, y: 210, w: 240, h: 44 },
+        { x: 1600, y: 210, w: 340, h: 44 },
+        { x: 420, y: 360, w: 46, h: 250 },
+        { x: 760, y: 360, w: 46, h: 220 },
+        { x: 1394, y: 360, w: 46, h: 220 },
+        { x: 1734, y: 360, w: 46, h: 250 },
+        { x: 960, y: 510, w: 280, h: 42 },
+        { x: 960, y: 848, w: 280, h: 42 },
+        { x: 960, y: 552, w: 42, h: 120 },
+        { x: 1198, y: 728, w: 42, h: 120 },
+        { x: 260, y: 1140, w: 340, h: 44 },
+        { x: 760, y: 1140, w: 240, h: 44 },
+        { x: 1200, y: 1140, w: 240, h: 44 },
+        { x: 1600, y: 1140, w: 340, h: 44 },
+        { x: 580, y: 760, w: 220, h: 44 },
+        { x: 1400, y: 760, w: 220, h: 44 }
+      ];
+    }
+
+    function makeBot(idx) {
+      const spawns = [
+        { x: 220, y: 160 },
+        { x: W - 220, y: 160 },
+        { x: 220, y: H - 160 },
+        { x: W - 220, y: H - 160 },
+        { x: W / 2, y: 140 },
+        { x: 320, y: H / 2 }
+      ];
+      const sp = spawns[idx % spawns.length];
+      const maxHp = Math.round(2800 * BOT_TUNING.hpMult);
+      return {
+        x: sp.x,
+        y: sp.y,
+        r: 22.5,
+        hp: maxHp,
+        maxHp,
+        speed: 235 * BOT_TUNING.speedMult,
+        dmg: Math.round(640 * BOT_TUNING.damageMult),
+        cd: 1020 * BOT_TUNING.cooldownMult,
+        lastShot: performance.now() + 500 + idx * 180,
+        lastDash: performance.now() + 1900 + idx * 450,
+        ang: Math.random() * Math.PI * 2,
+        nextTurn: performance.now() + 540,
+        flash: 0
+      };
+    }
+
+    function makeBoss(mode) {
+      return {
+        x: W / 2,
+        y: 340,
+        r: 46,
+        hp: mode.bossHp || 24000,
+        maxHp: mode.bossHp || 24000,
+        speed: 170,
+        dmg: 920,
+        lastShot: performance.now() + 650,
+        lastWave: performance.now() + 2600,
+        flash: 0
+      };
+    }
+
+    function burst(x, y, color, n = 10) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 260;
+        match.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          r: 3 + Math.random() * 4.5,
+          color,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6
+        });
+      }
+    }
+
+    function launchMatch() {
+      closeAllModals();
+      clearMatchmaking();
+      const b = getBrawler();
+      const st = getBrawlerStats(b);
+      const vis = getActiveVisuals(b);
+      const m = getMode();
+
+      lobbyScreen.classList.add("hidden");
+      battleScreen.classList.remove("hidden");
+      document.getElementById("endModal").classList.add("hidden");
+      resizeArena();
+
+      match.active = true;
+      match.remSec = m.timeSec || 150;
+      match.kills = 0;
+      match.gems = 0;
+      match.cubes = 0;
+      match.superCharge = 0;
+      match.shots = [];
+      match.pickups = [];
+      match.particles = [];
+      match.waves = [];
+      match.move.x = 0;
+      match.move.y = 0;
+      match.aim.x = 0;
+      match.aim.y = 0;
+      document.getElementById("moveJoyKnob").style.transform = "translate(0px, 0px)";
+      document.getElementById("aimJoyKnob").style.transform = "translate(0px, 0px)";
+      match.lastFire = 0;
+      match.lastSuper = 0;
+      match.lastGemAt = performance.now();
+      match.lastCubeAt = performance.now();
+
+      match.walls = createMazeWalls();
+      match.gravZones = m.gravity ? [
+        { x: 640, y: 460, r: 120, mult: 1.5 },
+        { x: 1560, y: 940, r: 120, mult: 1.5 },
+        { x: W / 2, y: H / 2, r: 135, mult: 1.55 }
+      ] : [];
+
+      match.player = {
+        name: vis.name,
+        emoji: vis.emoji,
+        color: vis.color,
+        accent: vis.accent,
+        op: !!b.op,
+        x: W / 2,
+        y: H - 220,
+        r: b.op ? 26 : 22,
+        hp: st.hp,
+        maxHp: st.hp,
+        speed: st.speed * (m.speedMult || 1),
+        dmg: st.dmg,
+        reload: Math.round(b.reloadMs * (m.reloadMult || 1)),
+        pellets: b.pellets,
+        spread: b.spreadRad,
+        range: b.range,
+        superGain: Math.max(34, b.superGain),
+        aimAng: -Math.PI / 2,
+        flash: 0
+      };
+
+      match.bots = Array.from({ length: 6 }, (_, i) => makeBot(i));
+      match.boss = m.boss ? makeBoss(m) : null;
+      document.getElementById("bossHud").classList.toggle("hidden", !match.boss);
+      document.getElementById("hudModeTitle").textContent = m.title;
+
+      updateHud();
+      if (match.raf) cancelAnimationFrame(match.raf);
+      match.lastTs = performance.now();
+      match.raf = requestAnimationFrame(stepLoop);
+    }
+
+    function exitBattle() {
+      match.active = false;
+      clearMatchmaking();
+      if (match.raf) {
+        cancelAnimationFrame(match.raf);
+        match.raf = null;
+      }
+      battleScreen.classList.add("hidden");
+      lobbyScreen.classList.remove("hidden");
+      refreshLobby();
+    }
+
+    function updateHud() {
+      const m = getMode();
+      const mm = Math.floor(match.remSec / 60);
+      const ss = Math.floor(match.remSec % 60);
+      document.getElementById("hudTimer").textContent = `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+
+      const obj = document.getElementById("hudObjective");
+      if (m.winGems) {
+        obj.textContent = `יהלומים: ${match.gems} / ${m.winGems}`;
+      } else if (m.boss && match.boss) {
+        obj.textContent = `הבס את הבוס! • חיסולים: ${match.kills}`;
+      } else {
+        obj.textContent = `חיסולים: ${match.kills} / ${m.winKills || 10}`;
+      }
+
+      const pct = Math.min(100, Math.floor(match.superCharge));
+      const btn = document.getElementById("superBtn");
+      document.getElementById("superChargeText").textContent = pct >= 100 ? "SUPER!" : `${pct}%`;
+      if (pct >= 100) {
+        btn.className = "w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-300 via-orange-500 to-rose-600 border-4 border-yellow-200 text-slate-950 font-black text-xs sm:text-sm flex flex-col items-center justify-center shadow-2xl animate-pulse cursor-pointer";
+      } else {
+        btn.className = "w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-800/90 border-4 border-cyan-500/45 text-cyan-200 font-black text-xs sm:text-sm flex flex-col items-center justify-center shadow-2xl cursor-pointer";
+      }
+
+      if (match.boss) {
+        const hp = Math.max(0, Math.round(match.boss.hp));
+        document.getElementById("bossHpText").textContent = `${hp.toLocaleString("en-US")} / ${match.boss.maxHp.toLocaleString("en-US")}`;
+        document.getElementById("bossHpBar").style.width = `${Math.max(0, (hp / match.boss.maxHp) * 100)}%`;
+      }
+    }
+
+    function keepInArena(ent) {
+      ent.x = Math.max(ent.r + 18, Math.min(W - ent.r - 18, ent.x));
+      ent.y = Math.max(ent.r + 18, Math.min(H - ent.r - 18, ent.y));
+      for (const box of match.walls) {
+        const cx = Math.max(box.x, Math.min(ent.x, box.x + box.w));
+        const cy = Math.max(box.y, Math.min(ent.y, box.y + box.h));
+        const dx = ent.x - cx;
+        const dy = ent.y - cy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < ent.r * ent.r) {
+          const d = Math.sqrt(d2) || 0.001;
+          ent.x += (dx / d) * (ent.r - d);
+          ent.y += (dy / d) * (ent.r - d);
+        }
+      }
+    }
+
+    function hitWall(x, y) {
+      if (x < 12 || x > W - 12 || y < 12 || y > H - 12) return true;
+      for (const box of match.walls) {
+        if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) return true;
+      }
+      return false;
+    }
+
+    function firePlayer(now) {
+      const p = match.player;
+      if (!p || now - match.lastFire < p.reload) return;
+      match.lastFire = now;
+      const dmgMult = 1 + match.cubes * 0.12;
+
+      for (let i = 0; i < p.pellets; i++) {
+        let off = 0;
+        if (p.pellets > 1) {
+          off = (i / (p.pellets - 1) - 0.5) * p.spread + (Math.random() - 0.5) * 0.05;
+        } else {
+          off = (Math.random() - 0.5) * p.spread;
+        }
+        const a = p.aimAng + off;
+        const spd = p.op ? 820 : 720;
+        match.shots.push({
+          from: "player",
+          x: p.x + Math.cos(a) * (p.r + 8),
+          y: p.y + Math.sin(a) * (p.r + 8),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          r: p.op ? 9.5 : 7,
+          dmg: Math.round(p.dmg * dmgMult),
+          rangeLeft: p.range,
+          color: p.accent || "#38bdf8"
+        });
+      }
+    }
+
+    function triggerSuper(now = performance.now()) {
+      const p = match.player;
+      if (!p || !match.active) return;
+      if (now - match.lastSuper < 350) return;
+
+      if (match.superCharge < 100) {
+        toast(`ה-SUPER נטען (${Math.floor(match.superCharge)}%/100%) — פגע ביריבים או נסה שוב!`);
+      }
+
+      match.lastSuper = now;
+      match.superCharge = 0;
+
+      const rad = p.op ? 340 : 230;
+      const dmg = p.op ? 3100 : 1750;
+      match.waves.push({ x: p.x, y: p.y, r: 24, maxR: rad, color: p.accent || "#fde047", alpha: 0.95 });
+      burst(p.x, p.y, p.accent || "#fde047", 28);
+
+      const heal = Math.round(p.maxHp * (p.op ? 0.35 : 0.2));
+      p.hp = Math.min(p.maxHp, p.hp + heal);
+      toast(`⚡ SUPER הופעל! +${heal} HP`);
+
+      match.bots.forEach((bot) => {
+        const dx = bot.x - p.x;
+        const dy = bot.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= rad + bot.r) {
+          bot.hp -= dmg;
+          bot.flash = now + 150;
+          if (d > 1) {
+            bot.x += (dx / d) * 75;
+            bot.y += (dy / d) * 75;
+            keepInArena(bot);
+          }
+        }
+      });
+
+      if (match.boss) {
+        const b = match.boss;
+        if (Math.hypot(b.x - p.x, b.y - p.y) <= rad + b.r) {
+          b.hp -= Math.round(dmg * 0.9);
+          b.flash = now + 150;
+        }
+      }
+      updateHud();
+    }
+
+    function finishBattle(won, text) {
+      match.active = false;
+      if (match.raf) {
+        cancelAnimationFrame(match.raf);
+        match.raf = null;
+      }
+      state.trophies = Math.max(0, state.trophies + (won ? 40 : -5));
+      state.coins += won ? 100 + match.kills * 15 : 25;
+
+      let passMsg = "";
+      if (won) {
+        const gainedTiers = addPassPoints(WIN_PASS_XP);
+        passMsg = ` • +${WIN_PASS_XP} פאס (${state.passXp}/${PASS_XP_PER_TIER})`;
+        if (gainedTiers > 0) {
+          passMsg += ` • עלית לדרגה ${state.unlockedTier}!`;
+        }
+      }
+      saveGame();
+
+      document.getElementById("endTag").textContent = won ? "VICTORY" : "DEFEAT";
+      document.getElementById("endTag").className = won
+        ? "inline-block px-3 py-1 rounded-full text-xs font-black mb-2 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+        : "inline-block px-3 py-1 rounded-full text-xs font-black mb-2 bg-rose-500/20 text-rose-300 border border-rose-400/40";
+      document.getElementById("endTitle").textContent = won ? "ניצחון!" : "הקרב הסתיים";
+      document.getElementById("endDesc").textContent = `${text}${passMsg}`;
+      document.getElementById("endModal").classList.remove("hidden");
+    }
+
+    function updateBattle(dt, now) {
+      const p = match.player;
+      const m = getMode();
+      match.remSec = Math.max(0, match.remSec - dt);
+      match.superCharge = Math.min(100, match.superCharge + dt * 6);
+
+      let mx = match.move.x;
+      let my = match.move.y;
+      if (match.keys["KeyA"] || match.keys["ArrowLeft"]) mx -= 1;
+      if (match.keys["KeyD"] || match.keys["ArrowRight"]) mx += 1;
+      if (match.keys["KeyW"] || match.keys["ArrowUp"]) my -= 1;
+      if (match.keys["KeyS"] || match.keys["ArrowDown"]) my += 1;
+      const mLen = Math.hypot(mx, my);
+      if (mLen > 0.04) {
+        const n = Math.min(1, mLen);
+        mx = (mx / mLen) * n;
+        my = (my / mLen) * n;
+      } else {
+        mx = 0;
+        my = 0;
+      }
+
+      let gMult = 1;
+      for (const gz of match.gravZones) {
+        if (Math.hypot(p.x - gz.x, p.y - gz.y) <= gz.r) gMult = gz.mult;
+      }
+
+      p.x += mx * p.speed * gMult * dt;
+      p.y += my * p.speed * gMult * dt;
+      keepInArena(p);
+
+      const aLen = Math.hypot(match.aim.x, match.aim.y);
+      if (aLen > 0.1) {
+        p.aimAng = Math.atan2(match.aim.y, match.aim.x);
+        firePlayer(now);
+      } else if (mLen > 0.1) {
+        p.aimAng = Math.atan2(my, mx);
+      }
+
+      for (let i = match.bots.length - 1; i >= 0; i--) {
+        const bot = match.bots[i];
+        if (bot.hp <= 0) {
+          match.kills += 1;
+          burst(bot.x, bot.y, "#fb7185", 16);
+          if (m.spawnGems) match.pickups.push({ kind: "gem", x: bot.x, y: bot.y, r: 14 });
+          if (m.spawnCubes) match.pickups.push({ kind: "cube", x: bot.x, y: bot.y, r: 14 });
+          match.bots.splice(i, 1);
+          setTimeout(() => {
+            if (match.active) match.bots.push(makeBot(i));
+          }, 1800);
+          continue;
+        }
+
+        const dx = p.x - bot.x;
+        const dy = p.y - bot.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (now >= bot.nextTurn) {
+          bot.nextTurn = now + 480 + Math.random() * 420;
+          const strafe = (Math.random() < 0.5 ? -1 : 1) * 0.65;
+          bot.ang = Math.atan2(dy, dx) + strafe;
+        }
+
+        let spdNow = bot.speed;
+        if (d < 400 && now - bot.lastDash >= 3400) {
+          bot.lastDash = now;
+          spdNow = bot.speed * 1.65;
+          burst(bot.x, bot.y, "#f97316", 7);
+        }
+
+        bot.x += Math.cos(bot.ang) * spdNow * dt;
+        bot.y += Math.sin(bot.ang) * spdNow * dt;
+        keepInArena(bot);
+
+        if (d < 580 && now - bot.lastShot >= bot.cd) {
+          bot.lastShot = now;
+          const baseAng = Math.atan2(dy, dx);
+          const spreads = d < 230 ? [-BOT_TUNING.extraSpread, 0, BOT_TUNING.extraSpread] : [0];
+          spreads.forEach((sp) => {
+            const a = baseAng + sp + (Math.random() - 0.5) * 0.10;
+            match.shots.push({
+              from: "bot",
+              x: bot.x + Math.cos(a) * (bot.r + 6),
+              y: bot.y + Math.sin(a) * (bot.r + 6),
+              vx: Math.cos(a) * 415,
+              vy: Math.sin(a) * 415,
+              r: 6.5,
+              dmg: bot.dmg,
+              rangeLeft: 490,
+              color: "#f87171"
+            });
+          });
+        }
+      }
+
+      if (match.boss && match.boss.hp > 0) {
+        const b = match.boss;
+        const dx = p.x - b.x;
+        const dy = p.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        b.x += (dx / d) * b.speed * dt;
+        b.y += (dy / d) * b.speed * dt;
+        keepInArena(b);
+
+        if (now - b.lastShot >= 1050) {
+          b.lastShot = now;
+          const base = Math.atan2(dy, dx);
+          [-0.32, -0.16, 0, 0.16, 0.32].forEach((sp) => {
+            const a = base + sp;
+            match.shots.push({
+              from: "bot",
+              x: b.x + Math.cos(a) * (b.r + 8),
+              y: b.y + Math.sin(a) * (b.r + 8),
+              vx: Math.cos(a) * 470,
+              vy: Math.sin(a) * 470,
+              r: 8.5,
+              dmg: b.dmg,
+              rangeLeft: 580,
+              color: "#fb7185"
+            });
+          });
+        }
+        if (now - b.lastWave >= 3600) {
+          b.lastWave = now;
+          match.waves.push({ x: b.x, y: b.y, r: 24, maxR: 260, color: "#f43f5e", alpha: 0.9 });
+          if (Math.hypot(p.x - b.x, p.y - b.y) <= 265) {
+            p.hp -= Math.round(b.dmg * 0.8);
+            p.flash = now + 150;
+          }
+        }
+      }
+
+      if (m.spawnGems && now - match.lastGemAt >= 2800 && match.pickups.length < 16) {
+        match.lastGemAt = now;
+        match.pickups.push({ kind: "gem", x: W / 2 + (Math.random() - 0.5) * 650, y: H / 2 + (Math.random() - 0.5) * 480, r: 14 });
+      }
+      if (m.spawnCubes && now - match.lastCubeAt >= 3200 && match.pickups.length < 12) {
+        match.lastCubeAt = now;
+        match.pickups.push({ kind: "cube", x: 300 + Math.random() * (W - 600), y: 240 + Math.random() * (H - 480), r: 14 });
+      }
+
+      for (let i = match.pickups.length - 1; i >= 0; i--) {
+        const it = match.pickups[i];
+        if (Math.hypot(p.x - it.x, p.y - it.y) <= p.r + it.r + 8) {
+          if (it.kind === "gem") {
+            match.gems += 1;
+            state.gems += 1;
+            saveGame();
+          } else {
+            match.cubes += 1;
+            p.hp = Math.min(p.maxHp, p.hp + 650);
+          }
+          match.pickups.splice(i, 1);
+        }
+      }
+
+      for (let i = match.shots.length - 1; i >= 0; i--) {
+        const s = match.shots[i];
+        const sx = s.vx * dt;
+        const sy = s.vy * dt;
+        s.x += sx;
+        s.y += sy;
+        s.rangeLeft -= Math.hypot(sx, sy);
+        if (s.rangeLeft <= 0 || hitWall(s.x, s.y)) {
+          match.shots.splice(i, 1);
+          continue;
+        }
+        let hit = false;
+        if (s.from === "player") {
+          for (const bot of match.bots) {
+            if (bot.hp > 0 && Math.hypot(s.x - bot.x, s.y - bot.y) <= s.r + bot.r) {
+              bot.hp -= s.dmg;
+              bot.flash = now + 110;
+              burst(s.x, s.y, s.color, 5);
+              match.superCharge = Math.min(100, match.superCharge + p.superGain);
+              hit = true;
+              break;
+            }
+          }
+          if (!hit && match.boss && match.boss.hp > 0) {
+            if (Math.hypot(s.x - match.boss.x, s.y - match.boss.y) <= s.r + match.boss.r) {
+              match.boss.hp -= s.dmg;
+              match.boss.flash = now + 110;
+              burst(s.x, s.y, s.color, 6);
+              match.superCharge = Math.min(100, match.superCharge + p.superGain);
+              hit = true;
+            }
+          }
+        } else if (Math.hypot(s.x - p.x, s.y - p.y) <= s.r + p.r) {
+          p.hp -= s.dmg;
+          p.flash = now + 120;
+          burst(s.x, s.y, "#f87171", 6);
+          hit = true;
+        }
+        if (hit) match.shots.splice(i, 1);
+      }
+
+      for (let i = match.waves.length - 1; i >= 0; i--) {
+        const wv = match.waves[i];
+        wv.r += 580 * dt;
+        wv.alpha -= 1.8 * dt;
+        if (wv.r >= wv.maxR || wv.alpha <= 0) match.waves.splice(i, 1);
+      }
+
+      for (let i = match.particles.length - 1; i >= 0; i--) {
+        const pt = match.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) match.particles.splice(i, 1);
+      }
+
+      if (p.hp <= 0) return finishBattle(false, "הלוחם הוכרע במבוך.");
+      if (match.boss && match.boss.hp <= 0) return finishBattle(true, "הבסת את OVERDRIVE BOSS!");
+      if (m.winGems && match.gems >= m.winGems) return finishBattle(true, `אספת ${m.winGems} יהלומים!`);
+      if (!m.boss && !m.winGems && match.kills >= (m.winKills || 10)) return finishBattle(true, `השלמת ${match.kills} חיסולים!`);
+      if (match.remSec <= 0) return finishBattle(m.extraction || match.kills >= 4, "הזמן הסתיים.");
+
+      updateHud();
+    }
+
+    function drawBattle() {
+      const r = battleScreen.getBoundingClientRect();
+      ctx.clearRect(0, 0, r.width, r.height);
+      ctx.fillStyle = "#050914";
+      ctx.fillRect(0, 0, r.width, r.height);
+
+      const p = match.player;
+      if (!p) return;
+
+      const scale = Math.max(r.width / 1280, r.height / 760);
+      const camX = Math.max(0, Math.min(W - r.width / scale, p.x - r.width / (2 * scale)));
+      const camY = Math.max(0, Math.min(H - r.height / scale, p.y - r.height / (2 * scale)));
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-camX, -camY);
+
+      ctx.fillStyle = "#0b1326";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= W; gx += 80) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= H; gy += 80) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+
+      if (getMode().extraction) {
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.45)";
+        ctx.fillStyle = "rgba(16, 185, 129, 0.1)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, 150, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      for (const gz of match.gravZones) {
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+        ctx.fillStyle = "rgba(139, 92, 246, 0.15)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(gz.x, gz.y, gz.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      for (const box of match.walls) {
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(box.x, box.y, box.w, box.h, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      for (const it of match.pickups) {
+        ctx.fillStyle = it.kind === "gem" ? "#e879f9" : "#4ade80";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      for (const wv of match.waves) {
+        ctx.save();
+        ctx.strokeStyle = wv.color;
+        ctx.globalAlpha = Math.max(0, wv.alpha);
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const bot of match.bots) {
+        ctx.fillStyle = performance.now() < bot.flash ? "#ffffff" : "#ef4444";
+        ctx.beginPath();
+        ctx.arc(bot.x, bot.y, bot.r, 0, Math.PI * 2);
+        ctx.fill();
+        const ratio = Math.max(0, bot.hp / bot.maxHp);
+        ctx.fillStyle = "rgba(15,23,42,0.85)";
+        ctx.fillRect(bot.x - 24, bot.y - bot.r - 14, 48, 6);
+        ctx.fillStyle = "#f87171";
+        ctx.fillRect(bot.x - 24, bot.y - bot.r - 14, 48 * ratio, 6);
+      }
+
+      if (match.boss && match.boss.hp > 0) {
+        const b = match.boss;
+        ctx.fillStyle = performance.now() < b.flash ? "#ffffff" : "#e11d48";
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = p.accent || "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + Math.cos(p.aimAng) * (p.r + 20), p.y + Math.sin(p.aimAng) * (p.r + 20));
+      ctx.stroke();
+
+      ctx.fillStyle = performance.now() < p.flash ? "#ffffff" : p.color;
+      ctx.strokeStyle = p.op ? "#ffe600" : "#ffffff";
+      ctx.lineWidth = p.op ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `${Math.round(p.r * 0.95)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.emoji, p.x, p.y + 1);
+
+      const pRatio = Math.max(0, p.hp / p.maxHp);
+      ctx.fillStyle = "rgba(15,23,42,0.85)";
+      ctx.fillRect(p.x - 28, p.y - p.r - 16, 56, 7);
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(p.x - 28, p.y - p.r - 16, 56 * pRatio, 7);
+
+      for (const s of match.shots) {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const pt of match.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function stepLoop(now) {
+      if (!match.active) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - match.lastTs) / 1000));
+      match.lastTs = now;
+      updateBattle(dt, now);
+      drawBattle();
+      if (match.active) match.raf = requestAnimationFrame(stepLoop);
+    }
+
+    function attachStick(zoneId, knobId, vec, maxR = 44) {
+      const zone = document.getElementById(zoneId);
+      const knob = document.getElementById(knobId);
+      if (!zone || !knob) return;
+
+      let pointerId = null;
+
+      function setStick(clientX, clientY) {
+        const rect = zone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) {
+          dx = (dx / d) * maxR;
+          dy = (dy / d) * maxR;
+        }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        vec.x = d < 3 ? 0 : dx / maxR;
+        vec.y = d < 3 ? 0 : dy / maxR;
+      }
+
+      function clearStick() {
+        pointerId = null;
+        knob.style.transform = "translate(0px, 0px)";
+        vec.x = 0;
+        vec.y = 0;
+      }
+
+      zone.addEventListener("pointerdown", (e) => {
+        if (!match.active) return;
+        pointerId = e.pointerId;
+        setStick(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!match.active || pointerId === null || e.pointerId !== pointerId) return;
+        setStick(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (pointerId !== null && e.pointerId === pointerId) clearStick();
+      });
+
+      window.addEventListener("pointercancel", (e) => {
+        if (pointerId !== null && e.pointerId === pointerId) clearStick();
+      });
+    }
+
+    attachStick("moveJoyZone", "moveJoyKnob", match.move, 44);
+    attachStick("aimJoyZone", "aimJoyKnob", match.aim, 44);
+
+    window.addEventListener("keydown", (e) => {
+      match.keys[e.code] = true;
+      if (match.active && (e.code === "KeyE" || e.code === "ShiftLeft" || e.code === "Space")) {
+        e.preventDefault();
+        triggerSuper(performance.now());
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      match.keys[e.code] = false;
+    });
+
+    window.addEventListener("resize", () => {
+      if (!battleScreen.classList.contains("hidden")) resizeArena();
+    });
+
+    document.getElementById("startBattleBtn").addEventListener("click", startMatchmaking);
+    document.getElementById("exitBattleBtn").addEventListener("click", exitBattle);
+    document.getElementById("superBtn").addEventListener("click", () => triggerSuper(performance.now()));
+    function triggerReplayMatch() {
+      match.active = false;
+      if (match.raf) {
+        cancelAnimationFrame(match.raf);
+        match.raf = null;
+      }
+      document.getElementById("endModal").classList.add("hidden");
+      startMatchmaking();
+    }
+
+    document.getElementById("replayBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerReplayMatch();
+    });
+    document.getElementById("replayBtn").onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerReplayMatch();
+    };
+    document.getElementById("backToLobbyBtn").addEventListener("click", exitBattle);
+
+    refreshLobby();
+    syncMusicLabel();
+  </script>
+</body>
+</html>
